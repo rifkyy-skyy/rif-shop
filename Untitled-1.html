@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesanan Online - Rif_Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body{padding-top:56px; background-color:#f7f7f7;}
+    .product-card{min-height:350px; box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+    .cart-sidebar{width:380px}
+    @media(max-width:767px){.cart-sidebar{width:100%}}
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">🛍️ Rif_Shop</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link active" href="#">Beranda</a></li>
+        <li class="nav-item"><a class="nav-link" href="#products">Produk</a></li>
+      </ul>
+      <div class="d-flex align-items-center">
+        <button id="openCartBtn" class="btn btn-light">
+          Keranjang <span id="cartCount" class="badge bg-danger ms-2">0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <header class="my-4 text-center">
+    <h1 class="fw-bold">Pesanan Online Rif_Shop</h1>
+    <p class="text-muted">Pilih produk fashion terbaikmu dan lakukan pemesanan langsung!</p>
+  </header>
+
+  <section id="products">
+    <div class="row" id="productList"></div>
+  </section>
+
+  <hr>
+  <section class="mb-5">
+    <h3>Tentang Rif_Shop</h3>
+    <p>Rif_Shop adalah toko online sederhana berbasis HTML, CSS (Bootstrap), dan JavaScript. Produk disimpan di array dan keranjang tersimpan di localStorage agar tidak hilang setelah refresh.</p>
+  </section>
+</div>
+
+<!-- Sidebar Keranjang -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartCanvas">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Keranjang Anda</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column">
+    <div id="cartItems" class="mb-3 flex-grow-1 overflow-auto"></div>
+    <div class="border-top pt-3">
+      <div class="d-flex justify-content-between mb-2"><strong>Total</strong><strong id="cartTotal">Rp 0</strong></div>
+      <button id="checkoutBtn" class="btn btn-success w-100 mb-2">Checkout</button>
+      <button id="clearCartBtn" class="btn btn-outline-danger w-100">Kosongkan Keranjang</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Checkout -->
+<div class="modal fade" id="checkoutModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Checkout</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">
+            <form id="checkoutForm">
+              <div class="mb-3">
+                <label class="form-label">Nama</label>
+                <input type="text" id="custName" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Alamat</label>
+                <textarea id="custAddress" class="form-control" rows="3" required></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Metode Pembayaran</label>
+                <select id="payMethod" class="form-select">
+                  <option value="cod">Bayar di Tempat (COD)</option>
+                  <option value="bank">Transfer Bank</option>
+                  <option value="ewallet">E-Wallet</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" type="submit">Kirim Pesanan</button>
+            </form>
+          </div>
+          <div class="col-md-6">
+            <h6>Ringkasan Pesanan</h6>
+            <div id="checkoutSummary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const PRODUCTS = [
+  {id:'p1', name:'Kaos Cotton dhot', price:75000, desc:'Kaos nyaman berbagai ukuran', img:src="1f4b582893ea4b6f997d8083df1d1481~.jpeg"},
+  {id:'p2', name:'Celana Jeans', price:150000, desc:'Celana jeans keren dan trendi', img:src="celnajeans.jpeg"},
+  {id:'p3', name:'Topi Keren', price:50000, desc:'Topi gaya kekinian', img:src="TOPINYA .jpeg"},
+  {id:'p4', name:'Jaket Hoodie', price:180000, desc:'Hoodie hangat & modis', img:src="jakets.jpeg"},
+  {id:'p5', name:'Baju Lengan Panjang', price:95000, desc:'Baju lengan panjang keren untuk sehari-hari', img:src="bajulengenpnjng.png"},
+  {id:'p6', name:'Sepatu Keren', price:220000, desc:'Sepatu casual modern', img:src="sepatukerren.png"},
+  {id:'p7', name:'Kemeja Flanel', price:130000, desc:'Kemeja flanel motif kotak-kotak', img:src="bakukotak.png"},
+  {id:'p8', name:'Tas Ransel Stylish', price:160000, desc:'Ransel modern dan kuat', img:src="tas.png"}
+];
+
+function formatRp(n){ return 'Rp ' + n.toLocaleString('id-ID'); }
+
+let cart = JSON.parse(localStorage.getItem('cart_v1') || '[]');
+
+function saveCart(){ localStorage.setItem('cart_v1', JSON.stringify(cart)); renderCart(); updateCartCount(); }
+
+function addToCart(id, qty){
+  qty = Number(qty);
+  const p = PRODUCTS.find(x=>x.id===id);
+  if(!p) return;
+  const exist = cart.find(i=>i.id===id);
+  if(exist) exist.qty += qty; else cart.push({...p, qty});
+  saveCart();
+}
+
+function removeFromCart(id){ cart = cart.filter(i=>i.id!==id); saveCart(); }
+function clearCart(){ if(confirm('Kosongkan keranjang?')){ cart=[]; saveCart(); } }
+function updateQty(id, qty){ const i=cart.find(x=>x.id===id); if(!i)return; i.qty=Number(qty)||1; saveCart(); }
+function cartTotal(){ return cart.reduce((a,b)=>a+b.price*b.qty,0); }
+
+function renderProducts(){
+  const list=document.getElementById('productList'); list.innerHTML='';
+  PRODUCTS.forEach(p=>{
+    const col=document.createElement('div'); col.className='col-md-3 mb-4';
+    col.innerHTML=`
+      <div class="card product-card h-100">
+        <img src="${p.img}" class="card-img-top" alt="${p.name}" style="height:180px;object-fit:cover;">
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title">${p.name}</h5>
+          <p class="card-text text-muted small">${p.desc}</p>
+          <div class="mt-auto">
+            <strong>${formatRp(p.price)}</strong>
+            <div class="d-flex mt-2">
+              <input type="number" min="1" value="1" class="form-control me-2 qty-input" style="width:70px">
+              <button class="btn btn-primary w-100 add-btn">Tambah</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    col.querySelector('.add-btn').addEventListener('click',()=>{
+      const q=col.querySelector('.qty-input').value;
+      addToCart(p.id,q);
+      new bootstrap.Offcanvas(document.getElementById('cartCanvas')).show();
+    });
+    list.appendChild(col);
+  });
+}
+
+function renderCart(){
+  const el=document.getElementById('cartItems'); el.innerHTML='';
+  if(cart.length===0){el.innerHTML='<p class="text-muted">Keranjang kosong.</p>'; document.getElementById('cartTotal').textContent=formatRp(0); return;}
+  cart.forEach(i=>{
+    const div=document.createElement('div'); div.className='d-flex align-items-center mb-3';
+    div.innerHTML=`
+      <img src="${i.img}" class="me-3" style="width:70px;height:60px;object-fit:cover;border-radius:6px">
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between"><strong>${i.name}</strong><small>${formatRp(i.price)}</small></div>
+        <div class="d-flex align-items-center mt-2">
+          <input type="number" min="1" value="${i.qty}" class="form-control form-control-sm me-2 qty-cart" style="width:80px">
+          <button class="btn btn-sm btn-danger remove-btn">Hapus</button>
+        </div>
+      </div>`;
+    div.querySelector('.qty-cart').addEventListener('change',e=>updateQty(i.id,e.target.value));
+    div.querySelector('.remove-btn').addEventListener('click',()=>removeFromCart(i.id));
+    el.appendChild(div);
+  });
+  document.getElementById('cartTotal').textContent=formatRp(cartTotal());
+}
+
+function updateCartCount(){ document.getElementById('cartCount').textContent = cart.reduce((a,b)=>a+b.qty,0); }
+
+function openCheckout(){
+  if(cart.length===0){alert('Keranjang kosong.');return;}
+  const s=document.getElementById('checkoutSummary'); s.innerHTML='';
+  cart.forEach(i=>{const d=document.createElement('div'); d.className='d-flex justify-content-between'; d.innerHTML=`<div>${i.name} x ${i.qty}</div><div>${formatRp(i.price*i.qty)}</div>`; s.appendChild(d);});
+  const tot=document.createElement('div'); tot.className='d-flex justify-content-between border-top mt-2 pt-2'; tot.innerHTML=`<strong>Total</strong><strong>${formatRp(cartTotal())}</strong>`;
+  s.appendChild(tot);
+  new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+}
+
+document.getElementById('checkoutForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=document.getElementById('custName').value.trim();
+  const addr=document.getElementById('custAddress').value.trim();
+  const pay=document.getElementById('payMethod').value;
+  if(!name||!addr) return alert('Lengkapi data pengiriman.');
+  const order={id:'ORD'+Date.now(),name,addr,pay,items:cart,total:cartTotal()};
+  const orders=JSON.parse(localStorage.getItem('orders_v1')||'[]'); orders.push(order);
+  localStorage.setItem('orders_v1',JSON.stringify(orders));
+  cart=[]; saveCart();
+  bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+  bootstrap.Offcanvas.getInstance(document.getElementById('cartCanvas')).hide();
+  alert('Pesanan berhasil! ID: '+order.id);
+});
+
+document.getElementById('openCartBtn').addEventListener('click',()=>new bootstrap.Offcanvas(document.getElementById('cartCanvas')).toggle());
+document.getElementById('checkoutBtn').addEventListener('click',openCheckout);
+document.getElementById('clearCartBtn').addEventListener('click',clearCart);
+
+renderProducts(); renderCart(); updateCartCount();
+</script>
+</body>
+</html>
